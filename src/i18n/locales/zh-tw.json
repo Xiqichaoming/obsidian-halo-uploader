@@ -34,7 +34,39 @@
     "publishByDefault": {
       "name": "默认發布文章",
       "description": "勾選之後，首次建立文章將直接發布"
+    },
+    "imageUpload": {
+      "enabled": {
+        "name": "自動上傳本地圖片",
+        "description": "發佈前解析正文中的本地圖片並上傳到 Halo，然後替換為站點地址"
+      },
+      "cacheEnabled": {
+        "name": "啟用跨會話快取",
+        "description": "按路徑+大小+修改時間快取上傳結果，避免重複上傳未變化圖片"
+      },
+      "clearCache": {
+        "name": "快取管理",
+        "description": "清空當前快取（所有站點）",
+        "button": "清空快取",
+        "notice": "快取已清空"
+      },
+      "onFailure": {
+        "name": "失敗策略",
+        "description": "圖片上傳失敗時的處理方式",
+        "options": {
+          "skip": "跳過繼續",
+          "abort": "中止發佈"
+        }
+      },
+      "wikilinkToMarkdown": {
+        "name": "將 Wikilink 轉為 Markdown 圖片",
+        "description": "便於 markdown-it 渲染，關閉後保留原始 Wikilink"
+      }
     }
+  },
+  "upload_summary": {
+    "title": "圖片處理完成",
+    "message": "共 {{total}}，解析 {{resolved}}，上傳 {{uploaded}}（快取命中 {{cached}}），失敗 {{failed}}，替換 {{replaced}}"
   },
   "post_selection_modal": {
     "title": "從 Halo 拉取文章",

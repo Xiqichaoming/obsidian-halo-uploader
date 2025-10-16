@@ -8,7 +8,13 @@
     "dev": "rslib build --watch",
     "build": "rslib build",
     "version": "node version-bump.mjs && git add manifest.json versions.json",
-    "check": "biome check --write src/"
+    "check": "biome check --write src/",
+    "test:upload": "node ./scripts/upload-attachment-test.mjs",
+    "test:image-refs": "node ./scripts/image-refs-test.mjs",
+    "test:resolve": "node ./scripts/resolve-test.mjs",
+    "test:e2e": "node ./scripts/e2e-publish-proto.mjs",
+    "test:publish-sim": "node ./scripts/publish-sim.mjs --dryRun true",
+    "test:preprocess": "node ./scripts/preprocess-test.mjs"
   },
   "author": "@halo-dev",
   "maintainers": [

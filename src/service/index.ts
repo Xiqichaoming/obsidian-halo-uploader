@@ -1,8 +1,12 @@
 import type { Category, Content, Post, Snapshot, Tag } from "@halo-dev/api-client";
 import i18next from "i18next";
 import { type App, Notice, requestUrl } from "obsidian";
+import { uploadImage } from "src/service/upload";
 import { randomUUID } from "src/utils/id";
+import { type ImageRef, collectImageRefs } from "src/utils/image-refs";
 import markdownIt from "src/utils/markdown";
+import { applyImageReplacements } from "src/utils/preprocess";
+import { resolveImageRefs } from "src/utils/resolve";
 import { slugify } from "transliteration";
 import type { HaloSetting, HaloSite } from "../settings";
 
@@ -11,11 +15,13 @@ class HaloService {
   private readonly app: App;
   private readonly settings: HaloSetting;
   private readonly headers: Record<string, string> = {};
+  private readonly onSettingsChange?: () => Promise<void> | void;
 
-  constructor(app: App, settings: HaloSetting, site: HaloSite) {
+  constructor(app: App, settings: HaloSetting, site: HaloSite, onSettingsChange?: () => Promise<void> | void) {
     this.app = app;
     this.settings = settings;
     this.site = site;
+    this.onSettingsChange = onSettingsChange;
 
     this.headers = {
       "Content-Type": "application/json",
@@ -105,7 +111,7 @@ class HaloService {
     const matterData = this.app.metadataCache.getFileCache(activeEditor.file)?.frontmatter;
     const frontmatterPosition = this.app.metadataCache.getFileCache(activeEditor.file)?.frontmatterPosition;
 
-    const raw = frontmatterPosition ? md.slice(frontmatterPosition?.end.offset) : md;
+    let raw = frontmatterPosition ? md.slice(frontmatterPosition?.end.offset) : md;
 
     // check site url
     if (matterData?.halo?.site && matterData.halo.site !== this.site.url) {
@@ -119,6 +125,109 @@ class HaloService {
       if (post) {
         params = post.post;
         content = post.content;
+      }
+    }
+
+    // Step 4: auto-upload local images and rewrite links before rendering (optional)
+    if (this.settings.imageUpload?.enabled) {
+      try {
+        const allowed = this.settings.imageUpload.allowedExtensions;
+        const refs = collectImageRefs(raw, { allowedExtensions: allowed });
+        if (refs.length) {
+          const { resolved } = resolveImageRefs(this.app as unknown as App, activeEditor.file, refs, {
+            allowedExtensions: allowed,
+          });
+
+          const uploaded: { ref: ImageRef; url: string }[] = [];
+          let cachedCount = 0;
+          let failedCount = 0;
+          let replacedCount = 0;
+
+          const perRunCache = new Map<string, Promise<string>>();
+          const siteKey = this.site.url || "";
+          // Ensure global cache structure exists
+          if (!this.settings.imageUpload.cache) {
+            this.settings.imageUpload.cache = {} as Record<
+              string,
+              Record<string, { url: string; id?: string; t: number }>
+            >;
+          }
+          const globalCache = this.settings.imageUpload.cache as Record<
+            string,
+            Record<string, { url: string; id?: string; t: number }>
+          >;
+          if (!globalCache[siteKey]) {
+            globalCache[siteKey] = {};
+          }
+          const siteCache = globalCache[siteKey];
+
+          for (const item of resolved) {
+            const key = `${item.path}|${item.size}|${item.mtime}`;
+            let p = perRunCache.get(key);
+            if (!p) {
+              p = (async () => {
+                if (this.settings.imageUpload.cacheEnabled && siteCache[key]?.url) {
+                  cachedCount++;
+                  return siteCache[key].url;
+                }
+                const up = await uploadImage(this.app as unknown as App, item.file, {
+                  site: this.site as HaloSite,
+                  allowedExtensions: allowed,
+                  timeoutMs: this.settings.imageUpload.timeoutMs,
+                  retry: this.settings.imageUpload.retry,
+                  // Use default storage policy implicitly (no UI override)
+                  policyName: undefined,
+                });
+                if (this.settings.imageUpload.cacheEnabled && up?.url) {
+                  siteCache[key] = { url: up.url, id: up.id, t: Date.now() };
+                }
+                return up.url;
+              })();
+              perRunCache.set(key, p);
+            }
+            try {
+              const url = await p;
+              uploaded.push({ ref: item.ref, url });
+            } catch (e) {
+              failedCount++;
+              // Suppress development-time verbose logs in production
+              if (this.settings.imageUpload.onFailure === "abort") {
+                throw e;
+              }
+            }
+          }
+
+          if (uploaded.length) {
+            const result = applyImageReplacements(raw, uploaded, {
+              wikilinkToMarkdown: this.settings.imageUpload.wikilinkToMarkdown,
+            });
+            raw = result.content;
+            replacedCount = result.replacedCount;
+          }
+
+          // show summary notice (always show when refs were found)
+          try {
+            new Notice(
+              i18next.t("upload_summary.message", {
+                total: refs.length,
+                resolved: resolved.length,
+                uploaded: uploaded.length - cachedCount,
+                cached: cachedCount,
+                failed: failedCount,
+                replaced: replacedCount,
+              }),
+            );
+          } catch {}
+
+          // best-effort persist cache changes
+          if (this.settings.imageUpload.cacheEnabled && uploaded.length) {
+            try {
+              await this.onSettingsChange?.();
+            } catch {}
+          }
+        }
+      } catch (e) {
+        // ignore to not block publish
       }
     }
 
@@ -142,7 +251,6 @@ class HaloService {
     if (matterData?.cover) {
       params.spec.cover = matterData.cover;
     }
-
     if (matterData?.categories) {
       const categoryNames = await this.getCategoryNames(matterData.categories);
       params.spec.categories = categoryNames;
@@ -439,3 +547,8 @@ class HaloService {
 }
 
 export default HaloService;
+
+function basename(p: string): string {
+  const idx = p.lastIndexOf("/");
+  return idx >= 0 ? p.slice(idx + 1) : p;
+}

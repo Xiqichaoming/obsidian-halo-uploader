@@ -34,7 +34,39 @@
     "publishByDefault": {
       "name": "默认发布文章",
       "description": "勾选之后，首次创建文章将直接发布"
+    },
+    "imageUpload": {
+      "enabled": {
+        "name": "自动上传本地图片",
+        "description": "发布前解析正文中的本地图片并上传到 Halo，然后替换为站点地址"
+      },
+      "cacheEnabled": {
+        "name": "启用跨会话缓存",
+        "description": "按路径+大小+修改时间缓存上传结果，避免重复上传未变化图片"
+      },
+      "clearCache": {
+        "name": "缓存管理",
+        "description": "清空当前缓存（所有站点）",
+        "button": "清空缓存",
+        "notice": "缓存已清空"
+      },
+      "onFailure": {
+        "name": "失败策略",
+        "description": "图片上传失败时的处理方式",
+        "options": {
+          "skip": "跳过继续",
+          "abort": "中止发布"
+        }
+      },
+      "wikilinkToMarkdown": {
+        "name": "将 Wikilink 转为 Markdown 图片",
+        "description": "便于 markdown-it 渲染，关闭后保留原始 Wikilink"
+      }
     }
+  },
+  "upload_summary": {
+    "title": "图片处理完成",
+    "message": "共 {{total}}，解析 {{resolved}}，上传 {{uploaded}}（缓存命中 {{cached}}），失败 {{failed}}，替换 {{replaced}}"
   },
   "post_selection_modal": {
     "title": "从 Halo 拉取文章",

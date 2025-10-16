@@ -34,7 +34,39 @@
     "publishByDefault": {
       "name": "Publish post by default",
       "description": "After checking, the first post created will be published directly"
+    },
+    "imageUpload": {
+      "enabled": {
+        "name": "Auto upload local images",
+        "description": "Before publishing, upload local images found in the content to Halo and replace links"
+      },
+      "cacheEnabled": {
+        "name": "Enable cross-session cache",
+        "description": "Cache upload results by path+size+mtime to avoid re-uploading unchanged images"
+      },
+      "clearCache": {
+        "name": "Cache management",
+        "description": "Clear current cache (all sites)",
+        "button": "Clear cache",
+        "notice": "Cache cleared"
+      },
+      "onFailure": {
+        "name": "Failure strategy",
+        "description": "What to do when an image upload fails",
+        "options": {
+          "skip": "Skip and continue",
+          "abort": "Abort publishing"
+        }
+      },
+      "wikilinkToMarkdown": {
+        "name": "Convert Wikilink to Markdown image",
+        "description": "For markdown-it rendering; turn off to keep original Wikilink"
+      }
     }
+  },
+  "upload_summary": {
+    "title": "Image processing finished",
+    "message": "Total {{total}}, resolved {{resolved}}, uploaded {{uploaded}} (cached {{cached}}), failed {{failed}}, replaced {{replaced}}"
   },
   "post_selection_modal": {
     "title": "Pull posts from Halo",

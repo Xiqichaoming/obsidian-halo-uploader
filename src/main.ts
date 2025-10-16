@@ -47,7 +47,7 @@ export default class HaloPlugin extends Plugin {
           return;
         }
 
-        const service = new HaloService(this.app, this.settings, site);
+        const service = new HaloService(this.app, this.settings, site, () => this.saveSettings());
         await service.publishPost();
       },
     });
@@ -76,7 +76,7 @@ export default class HaloPlugin extends Plugin {
           return;
         }
 
-        const service = new HaloService(this.app, this.settings, site);
+        const service = new HaloService(this.app, this.settings, site, () => this.saveSettings());
 
         await service.updatePost();
 
@@ -101,7 +101,7 @@ export default class HaloPlugin extends Plugin {
 
         const post = await openPostSelectionModal(this, site);
 
-        const service = new HaloService(this.app, this.settings, site);
+        const service = new HaloService(this.app, this.settings, site, () => this.saveSettings());
         await service.pullPost(post.post.metadata.name);
       },
     });
@@ -142,7 +142,7 @@ export default class HaloPlugin extends Plugin {
     }
 
     const site = await openSiteSelectionModal(this);
-    const service = new HaloService(this.app, this.settings, site);
+    const service = new HaloService(this.app, this.settings, site, () => this.saveSettings());
     await service.publishPost();
   }
 }
